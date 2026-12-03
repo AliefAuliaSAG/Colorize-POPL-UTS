@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Colorize - Color Harmony Generator',
-  description: 'Interactive Color Wheel for Complementary, Analogous, and Split-Complementary schemes.',
+  description: 'Interactive color wheel, nine color harmonies and hue-shifted tonal ramps.',
 };
 
 export default function RootLayout({
