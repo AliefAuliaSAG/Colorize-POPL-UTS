@@ -13,7 +13,7 @@
 body{margin:0;background:var(--bg);color:#f0f3fa;font-family:system-ui,sans-serif;min-height:100vh}
 button,input{font:inherit}
 button{cursor:pointer;border:0;background:none}
-button:focus-visible,input:focus-visible{outline:3px solid #b5a8ff;outline-offset:3px}
+button:focus-visible,input:focus-visible{outline:3px solid #b5a8ff;outline-offset:4px}
 
 .studio{max-width:1280px;margin:auto;padding:0 24px 50px;display:grid;gap:22px}
 .mast,.section-head{display:flex;justify-content:space-between;align-items:center;gap:14px}
