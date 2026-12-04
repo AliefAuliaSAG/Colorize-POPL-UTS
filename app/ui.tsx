@@ -1,5 +1,6 @@
 'use client';
 
+import {logger} from './logger';
 import React, {useMemo, useRef, useState} from 'react';
 import {
   HSL,
@@ -80,9 +81,11 @@ export default function ColorizeUI(){
     const raw=draft.trim().replace(/^#/,'');
     if(/^(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(raw)){
       setBase(hexToHsl('#'+raw));
+      logger.info('HEX color updated',{color:'#'+raw});
       setDraft(null);
     } else {
       setNotice('Enter a valid 3- or 6-digit HEX code.');
+      logger.warn('Invalid HEX color input');
     }
   }
 
@@ -90,7 +93,9 @@ export default function ColorizeUI(){
     try{
       await navigator.clipboard.writeText(value);
       setNotice('Copied '+value);
-    }catch{
+      logger.info('Color palette copied',{value});
+    }catch(error){
+      logger.error('Clipboard operation failed',{error:error instanceof Error?error.message:String(error)});
       setNotice('Clipboard unavailable. Select the HEX text to copy manually.');
     }
   }
@@ -156,7 +161,7 @@ export default function ColorizeUI(){
         <p className="hint">The outer ring changes hue. The inner square adjusts saturation and brightness like your reference picker.</p>
 
         <div className="hex-input">
-          <input aria-label="Native color picker" type="color" value={hex} onChange={e=>{setDraft(null);setBase(hexToHsl(e.target.value));}}/>
+          <input aria-label="Native color picker" type="color" value={hex} onChange={e=>{setDraft(null);setBase(hexToHsl(e.target.value));logger.info("Native color selected",{color:e.target.value});}}/>
           <input aria-label="HEX code" value={draft??hex.toUpperCase()} onChange={e=>setDraft(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')commit();}}/>
           <button className="outline" onClick={()=>copy(hex)}>Copy</button>
         </div>
@@ -175,7 +180,7 @@ export default function ColorizeUI(){
           </div>
           <span className="muted">9 schemes</span>
         </div>
-        <div className="scheme-grid">{schemes.map((s,i)=><button key={s.name} aria-pressed={active===i} className={'scheme '+(active===i?'selected':'')} onClick={()=>setActive(i)}><div className="mini-strip">{palette(base,i).map((c,j)=><span key={j} style={{background:hslToHex(c)}}/>)}</div><strong>{s.name}</strong><small>{s.detail}</small></button>)}</div>
+        <div className="scheme-grid">{schemes.map((s,i)=><button key={s.name} aria-pressed={active===i} className={'scheme '+(active===i?'selected':'')} onClick={()=>{setActive(i);logger.info("Color harmony selected",{harmony:schemes[i].name});}}><div className="mini-strip">{palette(base,i).map((c,j)=><span key={j} style={{background:hslToHex(c)}}/>)}</div><strong>{s.name}</strong><small>{s.detail}</small></button>)}</div>
         <div className="section-head current"><h3>{schemes[active].name}</h3><button className="outline" onClick={()=>copy(colors.map(hslToHex).join(', '))}>Copy palette</button></div>
         <div className="strip">{colors.map((c,i)=>swatch(c,i,i===0?'Base':`Color ${i+1}`))}</div>
       </section>
@@ -191,8 +196,8 @@ export default function ColorizeUI(){
         <button className="outline" onClick={()=>copy(colors.map(c=>ramp(c,effectiveShift,mode).map(hslToHex).join(', ')).join('\n'))}>Copy all ramps</button>
       </div>
       <div className="ramp-settings">
-        <div className="segmented">{[['classic','Classic'],['shifted','Hue shifted'],['muted','Muted']].map(([id,label])=><button key={id} aria-pressed={mode===id} className={mode===id?'selected':''} onClick={()=>setMode(id)}>{label}</button>)}</div>
-        <label className="slider"><span>Hue shift (shadow → light) <b>{effectiveShift>0?'+':''}{effectiveShift}°</b></span><input type="range" min="-60" max="60" value={shift} disabled={mode==='classic'} onChange={e=>setShift(Number(e.target.value))}/></label>
+        <div className="segmented">{[['classic','Classic'],['shifted','Hue shifted'],['muted','Muted']].map(([id,label])=><button key={id} aria-pressed={mode===id} className={mode===id?'selected':''} onClick={()=>{setMode(id);logger.info("Color variation changed",{mode:id});}}>{label}</button>)}</div>
+        <label className="slider"><span>Hue shift (shadow → light) <b>{effectiveShift>0?'+':''}{effectiveShift}°</b></span><input type="range" min="-60" max="60" value={shift} disabled={mode==='classic'} onChange={e=>setShift(Number(e.target.value))} onPointerUp={e=>logger.debug("Hue shift adjusted",{degrees:Number(e.currentTarget.value)})} onKeyUp={e=>logger.debug("Hue shift adjusted",{degrees:Number(e.currentTarget.value)})}/></label>
       </div>
       <p className="hint">Positive shifts make highlights warmer on the wheel and shadows cooler. Reverse it to explore stylized lighting, UI themes, or character rendering palettes.</p>
       {colors.map((c,i)=><div key={i} className="ramp-row"><div className="ramp-label"><span className="dot" style={{background:hslToHex(c)}}/> <strong>{i===0?'Base':`Color ${i+1}`}</strong><small>{Math.round(c.h)}° hue</small></div><div className="strip">{ramp(c,effectiveShift,mode).map((v,j)=>swatch(v,j,['Deep','Shadow','Midtone','Base','Light','Tint','Highlight'][j]))}</div></div>)}
@@ -205,10 +210,10 @@ export default function ColorizeUI(){
           <h2>Examples in context</h2>
           <p>All examples follow the selected variation mode and hue shift. Preview tones adapt for contrast in light and dark mode.</p>
         </div>
-        <button className="outline" onClick={()=>setPreviewDark(!previewDark)}>{previewDark?'Light':'Dark'} examples</button>
+        <button className="outline" onClick={()=>{setPreviewDark(!previewDark);logger.info("Preview theme changed",{theme:previewDark?"light":"dark"});}}>{previewDark?'Light':'Dark'} examples</button>
       </div>
 
-      <div className="ramp-settings"><div className="segmented">{[['classic','Classic'],['shifted','Hue shifted'],['muted','Muted']].map(([id,label])=><button key={id} aria-pressed={mode===id} className={mode===id?'selected':''} onClick={()=>setMode(id)}>{label}</button>)}</div><span className="muted">{mode==='classic'?'Fixed hue':`Hue shift: ${effectiveShift}°`} · Live preview</span></div>
+      <div className="ramp-settings"><div className="segmented">{[['classic','Classic'],['shifted','Hue shifted'],['muted','Muted']].map(([id,label])=><button key={id} aria-pressed={mode===id} className={mode===id?'selected':''} onClick={()=>{setMode(id);logger.info("Color variation changed",{mode:id});}}>{label}</button>)}</div><span className="muted">{mode==='classic'?'Fixed hue':`Hue shift: ${effectiveShift}°`} · Live preview</span></div>
       <div className="mini-strip" style={{marginBottom:12}}>{series.map((color,i)=><span key={i} style={{background:color}} title={color}/>)}</div>
       <div className="examples-grid" style={{background:pageTone}}>
         <article className="example-card dashboard-example" style={{background:surface, color:bodyText}}>

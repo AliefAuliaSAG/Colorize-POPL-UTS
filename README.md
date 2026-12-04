@@ -15,3 +15,16 @@ Use Node.js 22+. Open this folder in VS Code and run `npm ci`, then `npm run dev
 
 ## Tests
 `npm test` uses Node 22 TypeScript stripping to check color conversions, harmony offsets and ramp bounds.
+
+## Logging
+
+`app/logger.ts` menyediakan structured logging dengan level DEBUG, INFO, WARN, dan ERROR.
+Buka Developer Tools (F12), tab Console untuk melihat aktivitas pemilihan harmoni,
+variasi warna, tema, input HEX, penyalinan palet, dan kesalahan clipboard.
+Aktifkan filter Verbose untuk DEBUG saat development. Log tidak disimpan ke database
+atau dikirim ke server.
+
+## Continuous Integration
+
+Workflow `.github/workflows/ci.yml` menjalankan `npm ci`, `npm run lint`, `npm test`,
+dan `npm run build` pada push dan pull request ke main. Belum mencakup deployment.
